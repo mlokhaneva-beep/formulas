@@ -368,11 +368,69 @@
       border-radius: 10px;
       padding: 14px 18px;
       margin-top: 12px;
+      margin-bottom: 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
+    }
+
+    .sol-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-size: 0.84rem;
+    }
+    .sol-badge {
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sol-R { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .sol-M { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .sol-N { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .sol-D { background: rgba(148, 163, 184, 0.14); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+    .sol-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 0.84rem;
+    }
+    .sol-table th, .sol-table td {
+      border: 1px solid var(--border);
+      padding: 7px 5px;
+      min-width: 38px;
+    }
+    .sol-table th {
+      background: var(--sidebar);
+      color: #f8fafc;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+    }
+    .sol-table th.anion-col {
+      text-align: left;
+      padding-left: 10px;
+      min-width: 82px;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--sidebar);
+    }
+    .sol-table td {
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.1s;
+    }
+    .sol-table td:hover {
+      filter: brightness(1.35);
+      outline: 1px solid #fff;
     }
 
     .std-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -428,7 +486,7 @@
     <div class="brand-icon">∑</div>
     <div>
       <div class="brand-title">Справочник формул</div>
-      <div class="brand-sub">Версия 3.0 · Web App</div>
+      <div class="brand-sub">Версия 3.1 · Web App</div>
     </div>
   </div>
 
@@ -445,6 +503,9 @@
       </button>
       <button class="nav-item" id="btn-tab-elements" onclick="openTableView('elements', this)">
         <span class="nav-item-left"><span class="dot" style="background:#fbbf24"></span> Таблица Менделеева</span>
+      </button>
+      <button class="nav-item" id="btn-tab-solubility" onclick="openTableView('solubility', this)">
+        <span class="nav-item-left"><span class="dot" style="background:#f87171"></span> Таблица растворимости</span>
       </button>
       <button class="nav-item" id="btn-tab-constants" onclick="openTableView('constants', this)">
         <span class="nav-item-left"><span class="dot" style="background:#38bdf8"></span> Константы</span>
@@ -482,6 +543,21 @@
     <p class="table-sub">Нажмите на плитку элемента, чтобы открыть его параметры и скопировать молярную массу для расчётов.</p>
     <div id="el-detail-box" class="el-detail hidden"></div>
     <div class="elements-grid" id="elements-grid"></div>
+  </div>
+
+  <div id="view-solubility" class="table-panel hidden">
+    <h2 class="subj-chem">Таблица растворимости кислот, оснований и солей в воде (при 20 °C)</h2>
+    <p class="table-sub">Нажмите на любую ячейку на пересечении аниона и катиона, чтобы увидеть формулу соединения и статус его растворимости.</p>
+    <div class="sol-legend">
+      <span class="sol-badge sol-R">Р — растворимо (&gt; 1 г на 100 г воды)</span>
+      <span class="sol-badge sol-M">М — малорастворимо (от 0,01 до 1 г)</span>
+      <span class="sol-badge sol-N">Н — нерастворимо (&lt; 0,01 г)</span>
+      <span class="sol-badge sol-D">— — в водной среде разлагается или не существует</span>
+    </div>
+    <div id="sol-detail-box" class="el-detail hidden"></div>
+    <div style="overflow-x:auto;">
+      <table class="sol-table" id="solubility-grid"></table>
+    </div>
   </div>
 
   <div id="view-constants" class="table-panel hidden">
@@ -1411,6 +1487,52 @@
     { num: 82, sym: "Pb", name: "Свинец", mass: 207.2, type: "metal", group: "IV A", period: 6 }
   ];
 
+  // ==================== ДАННЫЕ ТАБЛИЦЫ РАСТВОРИМОСТИ ====================
+  const CATIONS = [
+    { label: "H⁺", base: "H", charge: 1, poly: false },
+    { label: "Li⁺", base: "Li", charge: 1, poly: false },
+    { label: "K⁺", base: "K", charge: 1, poly: false },
+    { label: "Na⁺", base: "Na", charge: 1, poly: false },
+    { label: "NH₄⁺", base: "NH₄", charge: 1, poly: true },
+    { label: "Ba²⁺", base: "Ba", charge: 2, poly: false },
+    { label: "Ca²⁺", base: "Ca", charge: 2, poly: false },
+    { label: "Mg²⁺", base: "Mg", charge: 2, poly: false },
+    { label: "Sr²⁺", base: "Sr", charge: 2, poly: false },
+    { label: "Al³⁺", base: "Al", charge: 3, poly: false },
+    { label: "Cr³⁺", base: "Cr", charge: 3, poly: false },
+    { label: "Fe²⁺", base: "Fe", charge: 2, poly: false },
+    { label: "Fe³⁺", base: "Fe", charge: 3, poly: false },
+    { label: "Ni²⁺", base: "Ni", charge: 2, poly: false },
+    { label: "Co²⁺", base: "Co", charge: 2, poly: false },
+    { label: "Mn²⁺", base: "Mn", charge: 2, poly: false },
+    { label: "Zn²⁺", base: "Zn", charge: 2, poly: false },
+    { label: "Ag⁺", base: "Ag", charge: 1, poly: false },
+    { label: "Hg²⁺", base: "Hg", charge: 2, poly: false },
+    { label: "Cu²⁺", base: "Cu", charge: 2, poly: false },
+    { label: "Pb²⁺", base: "Pb", charge: 2, poly: false }
+  ];
+
+  const SOLUBILITY_ROWS = [
+    { anion: "OH⁻", base: "OH", charge: 1, poly: true, name: "Гидроксид", vals: ["Р","Р","Р","Р","Р","Р","М","Н","М","Н","Н","Н","Н","Н","Н","Н","Н","—","—","Н","Н"] },
+    { anion: "F⁻", base: "F", charge: 1, poly: false, name: "Фторид", vals: ["Р","М","Р","Р","Р","М","Н","Н","Н","М","Н","Н","Н","Р","Р","Р","Р","Р","—","Р","Н"] },
+    { anion: "Cl⁻", base: "Cl", charge: 1, poly: false, name: "Хлорид", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Н","Р","Р","М"] },
+    { anion: "Br⁻", base: "Br", charge: 1, poly: false, name: "Бромид", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Н","М","Р","М"] },
+    { anion: "I⁻", base: "I", charge: 1, poly: false, name: "Иодид", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","—","Р","Р","Р","Р","Н","Н","—","Н"] },
+    { anion: "S²⁻", base: "S", charge: 2, poly: false, name: "Сульфид", vals: ["Р","Р","Р","Р","Р","—","—","—","—","—","—","Н","—","Н","Н","Н","Н","Н","Н","Н","Н"] },
+    { anion: "HS⁻", base: "HS", charge: 1, poly: true, name: "Гидросульфид", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","—","—","—","—","—","—","—","—","—","—","—","—"] },
+    { anion: "SO₃²⁻", base: "SO₃", charge: 2, poly: true, name: "Сульфит", vals: ["Р","Р","Р","Р","Р","Н","Н","М","Н","—","—","Н","—","Н","Н","Н","Н","Н","—","—","Н"] },
+    { anion: "SO₄²⁻", base: "SO₄", charge: 2, poly: true, name: "Сульфат", vals: ["Р","Р","Р","Р","Р","Н","М","Р","Н","Р","Р","Р","Р","Р","Р","Р","Р","М","—","Р","Н"] },
+    { anion: "HSO₄⁻", base: "HSO₄", charge: 1, poly: true, name: "Гидросульфат", vals: ["Р","Р","Р","Р","Р","—","—","—","—","—","—","—","—","—","—","—","—","—","—","—","—"] },
+    { anion: "NO₃⁻", base: "NO₃", charge: 1, poly: true, name: "Нитрат", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р","Р"] },
+    { anion: "NO₂⁻", base: "NO₂", charge: 1, poly: true, name: "Нитрит", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","—","—","—","—","Р","Р","—","—","М","—","—","Р"] },
+    { anion: "PO₄³⁻", base: "PO₄", charge: 3, poly: true, name: "Ортофосфат", vals: ["Р","Н","Р","Р","—","Н","Н","Н","Н","Н","Н","Н","Н","Н","Н","Н","Н","Н","Н","Н","Н"] },
+    { anion: "CO₃²⁻", base: "CO₃", charge: 2, poly: true, name: "Карбонат", vals: ["Р","Р","Р","Р","Р","Н","Н","Н","Н","—","—","Н","—","Н","Н","Н","Н","Н","—","—","Н"] },
+    { anion: "HCO₃⁻", base: "HCO₃", charge: 1, poly: true, name: "Гидрокарбонат", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","—","—","Р","—","—","—","Р","—","—","—","—","—"] },
+    { anion: "CH₃COO⁻", base: "CH₃COO", charge: 1, poly: true, name: "Ацетат", vals: ["Р","Р","Р","Р","Р","Р","Р","Р","Р","—","Р","Р","—","Р","Р","Р","Р","Р","Р","Р","Р"] },
+    { anion: "SiO₃²⁻", base: "SiO₃", charge: 2, poly: true, name: "Силикат", vals: ["Н","Н","Р","Р","—","Н","Н","Н","Н","—","—","Н","—","—","—","Н","Н","—","—","—","Н"] },
+    { anion: "CrO₄²⁻", base: "CrO₄", charge: 2, poly: true, name: "Хромат", vals: ["Р","Р","Р","Р","Р","Н","М","Р","М","—","Н","—","—","Н","Н","М","Н","Н","Н","Н","Н"] }
+  ];
+
   const CONSTANTS = [
     { name: "Ускорение свободного падения", sym: "g", val: "9.81", unit: "м/с²" },
     { name: "Гравитационная постоянная", sym: "G", val: "6.67e-11", unit: "Н·м²/кг²" },
@@ -1437,7 +1559,7 @@
   }
 
   function hideAllViews() {
-    ["view-formulas", "view-squares", "view-elements", "view-constants", "view-powers"].forEach(id => {
+    ["view-formulas", "view-squares", "view-elements", "view-solubility", "view-constants", "view-powers"].forEach(id => {
       document.getElementById(id).classList.add("hidden");
     });
     document.querySelectorAll(".nav-item").forEach(btn => btn.classList.remove("active"));
@@ -1482,6 +1604,7 @@
     const titles = {
       squares: ["Таблица квадратов (10–99)", "Математический справочник · Нажмите на число для копирования"],
       elements: ["Периодическая система Менделеева", "Химический справочник · Нажмите на элемент для просмотра свойств"],
+      solubility: ["Таблица растворимости солей, кислот и оснований", "Химический справочник · Нажмите на ячейку для проверки формулы"],
       constants: ["Физические и химические константы", "Справочные постоянные величины"],
       powers: ["Степени двойки (2⁰ – 2²⁰)", "Информатика и кодирование информации"]
     };
@@ -1612,6 +1735,73 @@
     `;
   }
 
+  // ==================== СБОРКА ТАБЛИЦЫ РАСТВОРИМОСТИ ====================
+  function toSubscript(n) {
+    const map = { "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉" };
+    return String(n).split("").map(d => map[d] || d).join("");
+  }
+
+  function makeCompoundFormula(cat, an) {
+    if (cat.base === "H" && an.base === "OH") return "H₂O (вода)";
+    if (an.base === "CH₃COO") {
+      if (cat.charge === 1) return `CH₃COO${cat.base}`;
+      const cPart = cat.poly ? `(${cat.base})` : cat.base;
+      return `(CH₃COO)${toSubscript(cat.charge)}${cPart}`;
+    }
+    const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+    const g = gcd(cat.charge, an.charge);
+    const nCat = an.charge / g;
+    const nAn = cat.charge / g;
+
+    const cStr = nCat > 1 ? (cat.poly ? `(${cat.base})${toSubscript(nCat)}` : `${cat.base}${toSubscript(nCat)}`) : cat.base;
+    const aStr = nAn > 1 ? (an.poly ? `(${an.base})${toSubscript(nAn)}` : `${an.base}${toSubscript(nAn)}`) : an.base;
+    return cStr + aStr;
+  }
+
+  function buildSolubilityTable() {
+    let html = `<thead><tr><th class="anion-col">Анион \\ Катион</th>`;
+    CATIONS.forEach(c => { html += `<th>${c.label}</th>`; });
+    html += `</tr></thead><tbody>`;
+
+    SOLUBILITY_ROWS.forEach((row, rIdx) => {
+      html += `<tr><th class="anion-col" title="${row.name}-ион">${row.anion}</th>`;
+      row.vals.forEach((val, cIdx) => {
+        const cls = val === "Р" ? "sol-R" : val === "М" ? "sol-M" : val === "Н" ? "sol-N" : "sol-D";
+        html += `<td class="${cls}" onclick="showSolubility(${rIdx}, ${cIdx})">${val}</td>`;
+      });
+      html += `</tr>`;
+    });
+
+    html += `</tbody>`;
+    document.getElementById("solubility-grid").innerHTML = html;
+  }
+
+  function showSolubility(rIdx, cIdx) {
+    const row = SOLUBILITY_ROWS[rIdx];
+    const cat = CATIONS[cIdx];
+    const code = row.vals[cIdx];
+    const formula = makeCompoundFormula(cat, row);
+
+    const statusMap = {
+      "Р": { text: "Растворимо в воде (Р) — в реакции ионного обмена распадается на ионы", color: "#34d399" },
+      "М": { text: "Малорастворимо в воде (М) — при высоких концентрациях выпадает в осадок", color: "#fbbf24" },
+      "Н": { text: "Нерастворимо в воде (Н) — выпадает в осадок (↓)", color: "#f87171" },
+      "—": { text: "В водной среде полностью разлагается (гидролиз) или не существует (—)", color: "#94a3b8" }
+    };
+
+    const st = statusMap[code];
+    const box = document.getElementById("sol-detail-box");
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div>
+        <strong style="font-size:1.15rem; color:${st.color}">${formula}</strong>
+        <span style="margin-left:10px; font-size:0.85rem; color:var(--text-muted)">(${cat.label} + ${row.anion})</span>
+        <div style="font-size:0.88rem; color:var(--text); margin-top:4px">${st.text}</div>
+      </div>
+      <button class="btn-primary" style="flex:0 0 auto" onclick="copyText('${formula}')">Скопировать формулу</button>
+    `;
+  }
+
   function buildOtherTables() {
     document.getElementById("constants-grid").innerHTML = `
       <thead><tr><th>Величина</th><th>Символ</th><th>Значение</th><th>Ед. изм.</th><th></th></tr></thead>
@@ -1654,6 +1844,7 @@
   renderFormulas();
   buildSquaresTable();
   buildElements();
+  buildSolubilityTable();
   buildOtherTables();
 </script>
 </body>
